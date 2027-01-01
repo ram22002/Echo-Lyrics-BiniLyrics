@@ -13,7 +13,7 @@ class ExtensionTest {
         id = "echo_lyrics_binilyrics"
         packageId = "dev.brahmkshatriya.echo.extension.echo_lyrics_binilyrics"
         name = "BiniLyrics (Binimum)"
-        version = "1.1.0"
+        version = "1.1.1"
         permissions { http("lyricsplus.binimum.org", "lyricsplus.prjktla.my.id", "lyricsplus.prjktla.workers.dev") }
     }
 

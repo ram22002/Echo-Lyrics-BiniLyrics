@@ -43,7 +43,7 @@ internal class BiniLyricsSource : LyricsSource {
                     Lyrics(
                         id = "binilyrics:$id",
                         title = candidate.title,
-                        subtitle = candidate.artist + " • BiniLyrics",
+                        subtitle = candidate.artist + " • Word-synced",
                         content = null,
                         extras = mapOf(
                             "host" to hostUsed,
