@@ -39,14 +39,22 @@ internal object Ttml {
     }
 
     private fun wordSpans(body: String): List<Word> {
+        val matches = SPAN_TAG.findAll(body).toList()
         val words = mutableListOf<Word>()
-        for (match in SPAN_TAG.findAll(body)) {
+        for (i in matches.indices) {
+            val match = matches[i]
             val attrs = parseAttrs(match.groupValues[1])
             val start = time(attrs, "begin") ?: continue
             val end = time(attrs, "end") ?: time(attrs, "dur")?.let { start + it } ?: start
-            val text = cleanText(match.groupValues[2])
+            val inner = match.groupValues[2]
+            val text = cleanText(inner)
             if (text.isEmpty()) continue
-            words += Word(start, maxOf(end, start + 1), text)
+            val nextStart = matches.getOrNull(i + 1)?.range?.first
+            val gapHasSpace = nextStart != null &&
+                nextStart > match.range.last + 1 &&
+                body.substring(match.range.last + 1, nextStart).any { it.isWhitespace() }
+            val hasTrailingSpace = (nextStart != null && inner.lastOrNull()?.isWhitespace() == true) || gapHasSpace
+            words += Word(start, maxOf(end, start + 1), text, if (hasTrailingSpace) " " else "")
         }
         return words.sortedBy { it.startMs }
     }

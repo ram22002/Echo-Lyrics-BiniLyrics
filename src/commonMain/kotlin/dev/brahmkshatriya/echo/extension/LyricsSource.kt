@@ -25,7 +25,7 @@ internal fun timed(lines: List<Line>, wordLevel: Boolean): Lyrics.Content {
     if (wordLevel) {
         val words = lines.map { line ->
             val source = if (line.words.size > 1) {
-                line.words.map { Lyrics.TimedToken(it.text, it.startMs, it.endMs) }
+                line.words.map { Lyrics.TimedToken(it.text, it.startMs, it.endMs, it.trailingSpace) }
             } else {
                 listOf(Lyrics.TimedToken(line.text, line.startMs, line.endMs))
             }

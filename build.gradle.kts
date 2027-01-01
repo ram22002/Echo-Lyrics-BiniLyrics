@@ -4,8 +4,8 @@ plugins {
 
 echoExtensionRepo {
     packageId = "dev.brahmkshatriya.echo.extension.echo_lyrics_binilyrics"
-    version = "1.1.1"
-    versionCode = 2
+    version = "1.1.2"
+    versionCode = 3
     minEchoVersion = "0.1.0"
     author("ram22002", "https://github.com/ram22002")
     repoUrl = "https://github.com/ram22002/Echo-Lyrics-BiniLyrics"

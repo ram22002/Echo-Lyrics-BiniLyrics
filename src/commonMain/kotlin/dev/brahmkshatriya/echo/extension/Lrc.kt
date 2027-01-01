@@ -12,7 +12,12 @@ internal data class Line(
     val words: List<Word> = emptyList(),
 )
 
-internal data class Word(val startMs: Long, val endMs: Long, val text: String)
+internal data class Word(
+    val startMs: Long,
+    val endMs: Long,
+    val text: String,
+    val trailingSpace: String = "",
+)
 
 internal object Lrc {
 
