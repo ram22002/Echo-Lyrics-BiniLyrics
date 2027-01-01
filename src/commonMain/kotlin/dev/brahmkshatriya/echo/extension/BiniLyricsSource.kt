@@ -1,10 +1,8 @@
 package dev.brahmkshatriya.echo.extension
 
-import dev.brahmkshatriya.echo.common.models.Lyrics
-import dev.brahmkshatriya.echo.common.models.Track
-import dev.brahmkshatriya.echo.common.settings.Setting
-import dev.brahmkshatriya.echo.common.settings.SettingTextInput
-import dev.brahmkshatriya.echo.common.settings.Settings
+import dev.brahmkshatriya.echo.models.Lyrics
+import io.ktor.client.HttpClient
+import dev.brahmkshatriya.echo.models.Track
 
 /**
  * LyricsPlus, the service behind BiniLyrics. Three public hosts exist; the first one was
@@ -15,7 +13,7 @@ internal class BiniLyricsSource : LyricsSource {
     private val throttle = Throttle(350)
     private val headers = mapOf("Accept" to "application/json")
 
-    override suspend fun search(track: Track, settings: Settings?): List<Lyrics> {
+    override suspend fun search(http: HttpClient, track: Track, settings: LyricsSettings?): List<Lyrics> {
         val query = track.query()
         if (query.title.isBlank()) return emptyList()
         val hosts = hosts(settings)
@@ -24,7 +22,7 @@ internal class BiniLyricsSource : LyricsSource {
         for (host in hosts) {
             val body = runCatching {
                 throttle.await()
-                Http.get("$host/v1/songlist/search?q=" + Http.encode(term), headers)
+                Http.get(http, "$host/v1/songlist/search?q=" + Http.encode(term), headers)
             }.getOrNull() ?: continue
             val results = runCatching {
                 Http.json(body).obj()?.arr("results").objects()
@@ -46,7 +44,7 @@ internal class BiniLyricsSource : LyricsSource {
                         id = "binilyrics:$id",
                         title = candidate.title,
                         subtitle = candidate.artist + " • BiniLyrics",
-                        lyrics = null,
+                        content = null,
                         extras = mapOf(
                             "host" to hostUsed,
                             "title" to candidate.title,
@@ -61,7 +59,7 @@ internal class BiniLyricsSource : LyricsSource {
         return emptyList()
     }
 
-    override suspend fun load(lyrics: Lyrics, settings: Settings?): Lyrics {
+    override suspend fun load(http: HttpClient, lyrics: Lyrics, settings: LyricsSettings?): Lyrics {
         val host = lyrics.extras["host"] ?: throw LyricsException("BiniLyrics candidate is missing its host")
         val title = lyrics.extras["title"] ?: throw LyricsException("BiniLyrics candidate is missing its title")
         val artist = lyrics.extras["artist"].orEmpty()
@@ -76,24 +74,24 @@ internal class BiniLyricsSource : LyricsSource {
         // The mirrors intermittently answer 404 for a complete query; retry the loose form once.
         val body = runCatching {
             throttle.await()
-            Http.get(url, headers)
+            Http.get(http, url, headers)
         }.getOrElse {
             val loose = buildString {
                 append(host).append("/v1/ttml/get?title=").append(Http.encode(title))
                 if (artist.isNotBlank()) append("&artist=").append(Http.encode(artist))
             }
             throttle.await()
-            Http.get(loose, headers)
+            Http.get(http, loose, headers)
         }
         val root = Http.json(body).obj()
             ?: throw LyricsException("BiniLyrics returned an empty response")
         val ttml = root.str("ttml") ?: throw LyricsException("BiniLyrics has no TTML for this song")
         val lines = Ttml.parse(ttml)
         if (lines.isEmpty()) throw LyricsException("BiniLyrics TTML could not be parsed")
-        return lyrics.copy(lyrics = timed(lines, wordLevel = lines.any { it.words.size > 1 }))
+        return lyrics.copy(content = timed(lines, wordLevel = lines.any { it.words.size > 1 }))
     }
 
-    private fun hosts(settings: Settings?): List<String> {
+    private fun hosts(settings: LyricsSettings?): List<String> {
         val override = settings?.getString(KEY_ENDPOINT)?.trim().orEmpty()
         return if (override.isNotEmpty()) listOf(override.trimEnd('/')) else HOSTS
     }
@@ -104,15 +102,6 @@ internal class BiniLyricsSource : LyricsSource {
             "https://lyricsplus.binimum.org",
             "https://lyricsplus.prjktla.my.id",
             "https://lyricsplus.prjktla.workers.dev",
-        )
-
-        fun settings(): List<Setting> = listOf(
-            SettingTextInput(
-                title = "API host",
-                key = KEY_ENDPOINT,
-                summary = "Leave blank to try the three public mirrors in order.",
-                defaultValue = "",
-            ),
         )
     }
 }
